@@ -239,7 +239,7 @@ class TilesView {
             Applications.updateAppIcons()
         }
         updateBackgroundView()
-        TilesPanel.shared.contentView = contentView
+        TilesPanel.shared.setGlass(contentView)
         for i in 0..<TilesView.recycledViews.count {
             TilesView.recycledViews[i] = TileView()
         }
@@ -294,7 +294,7 @@ class TilesView {
         let focusedViewFrame = TilesView.recycledViews[Windows.selectedWindowIndex].frame
         let originCenter = NSMidX(focusedViewFrame)
         guard let targetRow = nextRow(direction, allowWrap: allowWrap), !targetRow.isEmpty else { return }
-        let leftSide = originCenter < NSMidX(contentView.frame)
+        let leftSide = originCenter < NSMidX(contentView.bounds)
         let leadingSide = App.shared.userInterfaceLayoutDirection == .leftToRight ? leftSide : !leftSide
         let iterable = leadingSide ? targetRow : targetRow.reversed()
         guard let targetView = iterable.first(where: {

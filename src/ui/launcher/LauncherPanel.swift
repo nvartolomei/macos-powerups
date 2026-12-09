@@ -1,6 +1,6 @@
 import Cocoa
 
-class LauncherPanel: NSPanel {
+class LauncherPanel: GlassPanel {
     static var shared: LauncherPanel!
     private static let panelWidth = CGFloat(580)
     private static let padding = CGFloat(15)
@@ -26,7 +26,6 @@ class LauncherPanel: NSPanel {
         animationBehavior = .none
         hidesOnDeactivate = false
         titleVisibility = .hidden
-        backgroundColor = .clear
         collectionBehavior = .canJoinAllSpaces
         level = .popUpMenu
         // helps filter out this window from the thumbnails
@@ -38,7 +37,7 @@ class LauncherPanel: NSPanel {
         rowViews = (0..<Launcher.maxResults).map { LauncherRowView($0) }
         rowViews.forEach { contentContainer.addSubview($0) }
         effectView.setContent(contentContainer)
-        contentView = effectView
+        setGlass(effectView)
         Self.shared = self
     }
 
@@ -95,7 +94,6 @@ class LauncherPanel: NSPanel {
     }
 
     private func updateAppearance() {
-        hasShadow = Appearance.enablePanelShadow
         // don't pin a dark/light appearance: the liquid glass tints itself to match whatever is behind
         // the panel, and AppKit keeps the contentView legible against that tint on its own
         effectView.updateAppearance()
@@ -131,7 +129,7 @@ class LauncherPanel: NSPanel {
         }
         let resultsHeight = results.isEmpty ? 0 : Self.resultsSpacing + rowHeights.reduce(0, +)
         let height = Self.padding * 2 + fieldHeight + resultsHeight
-        setContentSize(NSSize(width: Self.panelWidth, height: height))
+        setGlassSize(NSSize(width: Self.panelWidth, height: height))
         contentContainer.frame = NSRect(x: 0, y: 0, width: Self.panelWidth, height: height)
         searchField.frame = NSRect(x: Self.padding, y: height - Self.padding - fieldHeight, width: rowWidth, height: fieldHeight)
         var rowTop = height - Self.padding - fieldHeight - Self.resultsSpacing
@@ -139,13 +137,13 @@ class LauncherPanel: NSPanel {
             row.frame = NSRect(x: Self.padding, y: rowTop - rowHeights[i], width: rowWidth, height: rowHeights[i])
             rowTop -= rowHeights[i]
         }
-        setFrameOrigin(NSPoint(x: frame.origin.x, y: topY - frame.height))
+        setGlassOrigin(NSPoint(x: glassFrame.minX, y: topY - height))
     }
 
     private func repositionOnPreferredScreen() {
         let screenFrame = NSScreen.preferred.visibleFrame
         topY = (screenFrame.minY + screenFrame.height * 0.75).rounded()
-        setFrameOrigin(NSPoint(x: (screenFrame.midX - frame.width * 0.5).rounded(), y: topY - frame.height))
+        setGlassOrigin(NSPoint(x: (screenFrame.midX - glassFrame.width * 0.5).rounded(), y: topY - glassFrame.height))
     }
 
     private func cycleSelectedIndex(_ step: Int) {

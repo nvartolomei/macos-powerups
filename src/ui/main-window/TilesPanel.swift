@@ -1,6 +1,6 @@
 import Cocoa
 
-class TilesPanel: NSPanel {
+class TilesPanel: GlassPanel {
     override var canBecomeKey: Bool { true }
     static var maxPossibleAppIconSize = NSSize.zero
     static var shared: TilesPanel!
@@ -14,9 +14,8 @@ class TilesPanel: NSPanel {
         animationBehavior = .none
         hidesOnDeactivate = false
         titleVisibility = .hidden
-        backgroundColor = .clear
         TilesView.initialize()
-        contentView! = TilesView.contentView
+        setGlass(TilesView.contentView)
         // triggering PowerUps before or during Space transition animation brings the window on the Space post-transition
         collectionBehavior = .canJoinAllSpaces
         // 2nd highest level possible; this allows the app to go on top of context menus
@@ -31,7 +30,6 @@ class TilesPanel: NSPanel {
     }
 
     func updateAppearance() {
-        hasShadow = Appearance.enablePanelShadow
         appearance = NSAppearance(named: Appearance.currentTheme == .dark ? .vibrantDark : .vibrantLight)
     }
 
@@ -39,7 +37,7 @@ class TilesPanel: NSPanel {
         caTransaction {
             TilesView.updateItemsAndLayout(preservedScrollOrigin)
             guard App.appIsBeingUsed else { return }
-            setContentSize(TilesView.contentView.frame.size)
+            setGlassSize(TilesView.contentView.frame.size)
             guard App.appIsBeingUsed else { return }
             repositionOrFreeze()
         }
@@ -48,19 +46,23 @@ class TilesPanel: NSPanel {
     }
 
     private func repositionOrFreeze() {
-        let size = frame.size
+        let size = glassFrame.size
         guard TilesView.isSearchModeOn else {
-            NSScreen.preferred.repositionPanel(self)
+            centerOnPreferredScreen()
             resetFrozenPosition()
             return
         }
         if size.height > highWaterHeight {
-            NSScreen.preferred.repositionPanel(self)
+            centerOnPreferredScreen()
             highWaterHeight = size.height
-            frozenTopCenter = NSPoint(x: frame.midX, y: frame.maxY)
+            frozenTopCenter = NSPoint(x: glassFrame.midX, y: glassFrame.maxY)
         } else if let topCenter = frozenTopCenter {
-            setFrameOrigin(NSPoint(x: topCenter.x - size.width * 0.5, y: topCenter.y - size.height))
+            setGlassOrigin(NSPoint(x: topCenter.x - size.width * 0.5, y: topCenter.y - size.height))
         }
+    }
+
+    private func centerOnPreferredScreen() {
+        setGlassOrigin(NSScreen.preferred.centeredOrigin(glassFrame.size))
     }
 
     func resetFrozenPosition() {

@@ -146,7 +146,8 @@ class CursorEvents {
     }
 
     private static func isPointerInsideUi() -> Bool {
-        TilesPanel.shared.contentLayoutRect.contains(pointerLocationInWindow())
+        let glass = TilesView.contentView!
+        return glass.bounds.contains(glass.convert(pointerLocationInWindow(), from: nil))
     }
 
     private static func isPointerInsideSearchField() -> Bool {

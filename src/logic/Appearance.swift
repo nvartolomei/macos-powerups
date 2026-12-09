@@ -26,7 +26,6 @@ class Appearance {
 
     // theme: constants
     static let highlightBorderWidth = CGFloat(2)
-    static let enablePanelShadow = true
     static var highlightFocusedBackgroundColor: NSColor { get { NSColor.systemAccentColor.withAlphaComponent(0.2) } }
     static var highlightHoveredBackgroundColor: NSColor { get { NSColor.systemAccentColor.withAlphaComponent(0.1) } }
     static var highlightFocusedBorderColor: NSColor { get { NSColor.systemAccentColor } }

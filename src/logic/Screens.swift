@@ -103,11 +103,15 @@ extension NSScreen {
     }
 
     func repositionPanel(_ window: NSWindow) {
+        window.setFrameOrigin(centeredOrigin(window.frame.size))
+    }
+
+    /// origin that centers something of `size` in the visible frame, pinned to its bottom-left when it doesn't fit
+    func centeredOrigin(_ size: NSSize) -> NSPoint {
         let screenFrame = visibleFrame
-        let panelFrame = window.frame
-        let x = screenFrame.minX + max(screenFrame.width - panelFrame.width, 0) * 0.5
-        let y = screenFrame.minY + max(screenFrame.height - panelFrame.height, 0) * 0.5
-        window.setFrameOrigin(NSPoint(x: x, y: y))
+        let x = screenFrame.minX + max(screenFrame.width - size.width, 0) * 0.5
+        let y = screenFrame.minY + max(screenFrame.height - size.height, 0) * 0.5
+        return NSPoint(x: x, y: y)
     }
 }
 
