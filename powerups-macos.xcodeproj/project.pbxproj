@@ -190,6 +190,9 @@
 		BF0C8E10AB12CD34EF56000D /* LauncherCalculator.swift in Sources */ = {isa = PBXBuildFile; fileRef = BF0C8E10AB12CD34EF56000B /* LauncherCalculator.swift */; };
 		BF0C8E10AB12CD34EF56000E /* LauncherCalculator.swift in Sources */ = {isa = PBXBuildFile; fileRef = BF0C8E10AB12CD34EF56000B /* LauncherCalculator.swift */; };
 		BF0C8E10AB12CD34EF56000F /* LauncherCalculatorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BF0C8E10AB12CD34EF56000C /* LauncherCalculatorTests.swift */; };
+		5A1B2C3D4E5F600000000003 /* Spring.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A1B2C3D4E5F600000000001 /* Spring.swift */; };
+		5A1B2C3D4E5F600000000004 /* Spring.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A1B2C3D4E5F600000000001 /* Spring.swift */; };
+		5A1B2C3D4E5F600000000005 /* SpringTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A1B2C3D4E5F600000000002 /* SpringTests.swift */; };
 		BF0C8E10AB12CD34EF560011 /* LauncherCommands.swift in Sources */ = {isa = PBXBuildFile; fileRef = BF0C8E10AB12CD34EF560010 /* LauncherCommands.swift */; };
 		BF0C8E10AB12CD34EF560013 /* LauncherVSCodeRecents.swift in Sources */ = {isa = PBXBuildFile; fileRef = BF0C8E10AB12CD34EF560012 /* LauncherVSCodeRecents.swift */; };
 		BF0C8E16F38203AEC71E062B /* TableView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BF0C8343C1F6FCA82552DCB7 /* TableView.swift */; };
@@ -457,6 +460,8 @@
 		BF0C8E10AB12CD34EF560007 /* LauncherSearchTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = LauncherSearchTests.swift; sourceTree = "<group>"; };
 		BF0C8E10AB12CD34EF56000B /* LauncherCalculator.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = LauncherCalculator.swift; sourceTree = "<group>"; };
 		BF0C8E10AB12CD34EF56000C /* LauncherCalculatorTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = LauncherCalculatorTests.swift; sourceTree = "<group>"; };
+		5A1B2C3D4E5F600000000001 /* Spring.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = Spring.swift; sourceTree = "<group>"; };
+		5A1B2C3D4E5F600000000002 /* SpringTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = SpringTests.swift; sourceTree = "<group>"; };
 		BF0C8E10AB12CD34EF560010 /* LauncherCommands.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = LauncherCommands.swift; sourceTree = "<group>"; };
 		BF0C8E10AB12CD34EF560012 /* LauncherVSCodeRecents.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = LauncherVSCodeRecents.swift; sourceTree = "<group>"; };
 		BF0C8E1C49845D813673D7A2 /* 20MB-photo.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = "20MB-photo.jpg"; sourceTree = "<group>"; };
@@ -889,6 +894,7 @@
 				BF0CAAAA0000000000000001 /* SearchAcronymTests.swift */,
 				BF0C8E10AB12CD34EF560007 /* LauncherSearchTests.swift */,
 				BF0C8E10AB12CD34EF56000C /* LauncherCalculatorTests.swift */,
+				5A1B2C3D4E5F600000000002 /* SpringTests.swift */,
 				5EE9000000000000000000A5 /* SleepPreventionTests.swift */,
 				BF0C829EAA93A4C4ADB42CF8 /* Mocks.swift */,
 				BF0C855CD9DBCAEFE48F9EA5 /* AXUIElementTests.swift */,
@@ -1163,6 +1169,7 @@
 			isa = PBXGroup;
 			children = (
 				BF0C82817AEE4AF34D03CA9D /* EffectView.swift */,
+				5A1B2C3D4E5F600000000001 /* Spring.swift */,
 				D04BA653BD073CB58E2CFC93 /* TilesPanel.swift */,
 				D04BAD1297730B191E96E7FE /* TileTitleView.swift */,
 				D04BA1DF8CAB2FAB7FE9244B /* TileFontIconView.swift */,
@@ -1682,6 +1689,8 @@
 				BF0C8E10AB12CD34EF56000A /* LauncherSearchTests.swift in Sources */,
 				BF0C8E10AB12CD34EF56000E /* LauncherCalculator.swift in Sources */,
 				BF0C8E10AB12CD34EF56000F /* LauncherCalculatorTests.swift in Sources */,
+				5A1B2C3D4E5F600000000004 /* Spring.swift in Sources */,
+				5A1B2C3D4E5F600000000005 /* SpringTests.swift in Sources */,
 				5EE9000000000000000000D3 /* SleepPreventionTestable.swift in Sources */,
 				5EE9000000000000000000D5 /* SleepPreventionTests.swift in Sources */,
 			);
@@ -1800,6 +1809,7 @@
 				BF0C88A9AB286CB7CDC1019E /* MainMenu.swift in Sources */,
 				BF0C826C7F8C5F68732FD75B /* DebugMenu.swift in Sources */,
 				BF0C8E5F4E4D5F7DAEE07C20 /* EffectView.swift in Sources */,
+				5A1B2C3D4E5F600000000003 /* Spring.swift in Sources */,
 				BF0C8AD478399D2E97AE3FB4 /* CustomRecorderControlTestable.swift in Sources */,
 				BF0C8A5FA46C5E74A071FF4C /* ScrollwheelEvents.swift in Sources */,
 				BF0C82E9AB495AAAA182764A /* CursorEvents.swift in Sources */,

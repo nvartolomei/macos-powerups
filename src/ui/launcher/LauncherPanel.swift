@@ -5,19 +5,19 @@ class LauncherPanel: GlassPanel {
     private static let panelWidth = CGFloat(580)
     private static let padding = CGFloat(15)
     private static let resultsSpacing = CGFloat(10)
+    private static let contentWidth = panelWidth - padding * 2
     override var canBecomeKey: Bool { true }
-    private var effectView: EffectView!
-    private let contentContainer = NSView(frame: .zero)
+    /// laid out from the top, so the search field and rows stay put while the glass springs its height
+    private let contentContainer = LauncherContentView(frame: .zero)
     private let searchField = NSSearchField(frame: .zero)
+    /// the empty launcher: the search field and its padding
+    private var barHeight: CGFloat { searchField.frame.maxY + Self.padding }
     private var rowViews = [LauncherRowView]()
     private var results = [LauncherResult]()
     private var selectedIndex = 0
     /// the row whose action is in flight (e.g. opening a VS Code recent), shown with a spinner until the launcher hides
     private var activatingIndex: Int?
-    private var topY = CGFloat(0)
     private var lastRenderedQuery: String?
-    private var pendingRender: DispatchWorkItem?
-    private static let renderDelay = DispatchTimeInterval.milliseconds(50)
 
     convenience init() {
         self.init(contentRect: .zero, styleMask: .nonactivatingPanel, backing: .buffered, defer: false)
@@ -32,12 +32,18 @@ class LauncherPanel: GlassPanel {
         setAccessibilitySubrole(.unknown)
         setAccessibilityLabel(NSLocalizedString("Open application", comment: ""))
         configureSearchField()
-        effectView = makeAppropriateEffectView()
+        searchField.frame = NSRect(x: Self.padding, y: Self.padding, width: Self.contentWidth, height: ceil(searchField.fittingSize.height))
+        // a radius of half the empty launcher's height makes the empty glass a capsule
+        let glassRadius = barHeight * 0.5
+        let effectView = LiquidGlassEffectView(nil)
+        effectView.cornerRadius = glassRadius
         contentContainer.addSubview(searchField)
-        rowViews = (0..<Launcher.maxResults).map { LauncherRowView($0) }
+        contentContainer.layer!.cornerRadius = glassRadius
+        rowViews = (0..<Launcher.maxResults).map { LauncherRowView($0, glassRadius - Self.padding) }
         rowViews.forEach { contentContainer.addSubview($0) }
         effectView.setContent(contentContainer)
         setGlass(effectView)
+        minGlassHeight = barHeight
         Self.shared = self
     }
 
@@ -67,40 +73,19 @@ class LauncherPanel: GlassPanel {
     }
 
     @objc private func searchFieldChanged() {
-        scheduleUpdateResults()
-    }
-
-    /// debounce: render once the query settles, so fast bursts of keystrokes don't render intermediate results
-    private func scheduleUpdateResults() {
-        pendingRender?.cancel()
-        let render = DispatchWorkItem { [weak self] in
-            guard let self, self.isVisible else { return }
-            self.updateResults()
-        }
-        pendingRender = render
-        DispatchQueue.main.asyncAfter(deadline: .now() + Self.renderDelay, execute: render)
+        updateResults()
     }
 
     func show() {
         NSScreen.updatePreferred()
         Appearance.update()
-        updateAppearance()
         searchField.stringValue = ""
+        placeCanvasOnPreferredScreen()
         updateResults(force: true)
-        repositionOnPreferredScreen()
+        // the field editor draws the empty field differently from the cell; installing it first makes the first frame final
+        makeFirstResponder(searchField)
         alphaValue = 1
         makeKeyAndOrderFront(nil)
-        makeFirstResponder(searchField)
-    }
-
-    private func updateAppearance() {
-        // don't pin a dark/light appearance: the liquid glass tints itself to match whatever is behind
-        // the panel, and AppKit keeps the contentView legible against that tint on its own
-        effectView.updateAppearance()
-        // Appearance.windowCornerRadius can be larger than half this panel's height; we cap it
-        if let glassView = effectView as? LiquidGlassEffectView {
-            glassView.cornerRadius = min(Appearance.windowCornerRadius, 26)
-        }
     }
 
     override func cancelOperation(_ sender: Any?) {
@@ -109,7 +94,6 @@ class LauncherPanel: GlassPanel {
 
     /// the search field reports edits through both its action and controlTextDidChange; we render a given query once
     func updateResults(force: Bool = false) {
-        pendingRender?.cancel()
         let query = searchField.stringValue
         if !force && query == lastRenderedQuery { return }
         lastRenderedQuery = query
@@ -118,32 +102,27 @@ class LauncherPanel: GlassPanel {
         caTransaction { layoutContents() }
     }
 
+    /// rows past the results hide at once; the glass' bottom edge then springs to uncover or cover the rows
     private func layoutContents() {
-        let fieldHeight = ceil(searchField.fittingSize.height)
-        let rowWidth = Self.panelWidth - Self.padding * 2
-        var rowHeights = [CGFloat]()
+        var rowTop = searchField.frame.maxY + Self.resultsSpacing
         for (i, row) in rowViews.enumerated() {
             row.isHidden = i >= results.count
             guard i < results.count else { continue }
-            rowHeights.append(row.updateContent(results[i], i == selectedIndex, rowWidth))
+            let rowHeight = row.updateContent(results[i], i == selectedIndex, Self.contentWidth)
+            row.frame = NSRect(x: Self.padding, y: rowTop, width: Self.contentWidth, height: rowHeight)
+            rowTop += rowHeight
         }
-        let resultsHeight = results.isEmpty ? 0 : Self.resultsSpacing + rowHeights.reduce(0, +)
-        let height = Self.padding * 2 + fieldHeight + resultsHeight
-        setGlassSize(NSSize(width: Self.panelWidth, height: height))
-        contentContainer.frame = NSRect(x: 0, y: 0, width: Self.panelWidth, height: height)
-        searchField.frame = NSRect(x: Self.padding, y: height - Self.padding - fieldHeight, width: rowWidth, height: fieldHeight)
-        var rowTop = height - Self.padding - fieldHeight - Self.resultsSpacing
-        for (i, row) in rowViews.enumerated() where i < results.count {
-            row.frame = NSRect(x: Self.padding, y: rowTop - rowHeights[i], width: rowWidth, height: rowHeights[i])
-            rowTop -= rowHeights[i]
-        }
-        setGlassOrigin(NSPoint(x: glassFrame.minX, y: topY - height))
+        setGlassHeight(results.isEmpty ? barHeight : rowTop + Self.padding)
     }
 
-    private func repositionOnPreferredScreen() {
+    /// the glass hangs from a fixed top edge, so typing never moves the search field. The canvas reaches down to the
+    /// bottom of the screen, so the glass can grow without the window resizing. On a short screen the top edge rises
+    /// so that a full list still fits
+    private func placeCanvasOnPreferredScreen() {
         let screenFrame = NSScreen.preferred.visibleFrame
-        topY = (screenFrame.minY + screenFrame.height * 0.75).rounded()
-        setGlassOrigin(NSPoint(x: (screenFrame.midX - glassFrame.width * 0.5).rounded(), y: topY - glassFrame.height))
+        let fullListHeight = barHeight + Self.resultsSpacing + LauncherRowView.minHeight * CGFloat(Launcher.maxResults)
+        let top = min(screenFrame.maxY, max(screenFrame.minY + screenFrame.height * 0.75, screenFrame.minY + fullListHeight)).rounded()
+        setCanvas(NSRect(x: (screenFrame.midX - Self.panelWidth * 0.5).rounded(), y: screenFrame.minY, width: Self.panelWidth, height: top - screenFrame.minY))
     }
 
     private func cycleSelectedIndex(_ step: Int) {
@@ -169,15 +148,14 @@ class LauncherPanel: GlassPanel {
 
 extension LauncherPanel: NSSearchFieldDelegate {
     func controlTextDidChange(_ notification: Notification) {
-        scheduleUpdateResults()
+        updateResults()
     }
 
-    /// a coalesced render may still be pending; updateResults is deduplicated, so flushing it first is cheap
     func control(_ control: NSControl, textView: NSTextView, doCommandBy commandSelector: Selector) -> Bool {
         if commandSelector == #selector(NSResponder.cancelOperation(_:)) { Launcher.hide(); return true }
-        if commandSelector == #selector(NSResponder.insertNewline(_:)) { updateResults(); activateResult(selectedIndex); return true }
-        if commandSelector == #selector(NSResponder.moveUp(_:)) { updateResults(); cycleSelectedIndex(-1); return true }
-        if commandSelector == #selector(NSResponder.moveDown(_:)) { updateResults(); cycleSelectedIndex(1); return true }
+        if commandSelector == #selector(NSResponder.insertNewline(_:)) { activateResult(selectedIndex); return true }
+        if commandSelector == #selector(NSResponder.moveUp(_:)) { cycleSelectedIndex(-1); return true }
+        if commandSelector == #selector(NSResponder.moveDown(_:)) { cycleSelectedIndex(1); return true }
         return false
     }
 }
@@ -195,13 +173,29 @@ extension LauncherPanel: NSWindowDelegate {
     }
 }
 
+/// clips the rows to the glass' shape, so a row the glass' bottom edge hasn't reached yet never draws outside it
+private class LauncherContentView: NSView {
+    override var isFlipped: Bool { true }
+
+    override init(frame: NSRect) {
+        super.init(frame: frame)
+        wantsLayer = true
+        layer!.masksToBounds = true
+        layer!.cornerCurve = .continuous
+    }
+
+    required init?(coder: NSCoder) {
+        fatalError("Class only supports programmatic initialization")
+    }
+}
+
 private class LauncherRowView: NSView {
     private static let iconSize = CGFloat(32)
     /// the spinner reads lighter than a full-bleed app icon, so it sits smaller and centered within the icon's slot
     private static let spinnerSize = CGFloat(20)
     private static let horizontalPadding = CGFloat(10)
     private static let verticalPadding = CGFloat(10)
-    private static let minHeight = CGFloat(44)
+    static let minHeight = CGFloat(44)
     private static let typeLabelSpacing = CGFloat(10)
     private static let labelFontSize = CGFloat(16)
     /// x where the label starts: past the icon and the gap after it
@@ -214,12 +208,14 @@ private class LauncherRowView: NSView {
     /// faint right-aligned hint naming a result's provenance, e.g. "System Settings"; hidden for plain apps
     private let typeLabel = NSTextField(labelWithString: "")
 
-    init(_ indexInResults: Int) {
+    /// `cornerRadius` keeps the selection concentric with the glass: the glass' radius less the row's inset from its edge
+    init(_ indexInResults: Int, _ cornerRadius: CGFloat) {
         self.indexInResults = indexInResults
         super.init(frame: .zero)
         isHidden = true
         wantsLayer = true
-        layer!.cornerRadius = 8
+        layer!.cornerRadius = cornerRadius
+        layer!.cornerCurve = .continuous
         icon.imageScaling = .scaleProportionallyUpOrDown
         spinner.style = .spinning
         spinner.controlSize = .small

@@ -37,32 +37,32 @@ class TilesPanel: GlassPanel {
         caTransaction {
             TilesView.updateItemsAndLayout(preservedScrollOrigin)
             guard App.appIsBeingUsed else { return }
-            setGlassSize(TilesView.contentView.frame.size)
-            guard App.appIsBeingUsed else { return }
-            repositionOrFreeze()
+            repositionOrFreeze(TilesView.contentView.frame.size)
         }
         // prevent further AppKit work
         TilesView.clearNeedsLayout()
     }
 
-    private func repositionOrFreeze() {
-        let size = glassFrame.size
+    private func repositionOrFreeze(_ size: NSSize) {
         guard TilesView.isSearchModeOn else {
-            centerOnPreferredScreen()
+            centerOnPreferredScreen(size)
             resetFrozenPosition()
             return
         }
         if size.height > highWaterHeight {
-            centerOnPreferredScreen()
+            let frame = centerOnPreferredScreen(size)
             highWaterHeight = size.height
-            frozenTopCenter = NSPoint(x: glassFrame.midX, y: glassFrame.maxY)
+            frozenTopCenter = NSPoint(x: frame.midX, y: frame.maxY)
         } else if let topCenter = frozenTopCenter {
-            setGlassOrigin(NSPoint(x: topCenter.x - size.width * 0.5, y: topCenter.y - size.height))
+            setGlassFrame(NSRect(x: topCenter.x - size.width * 0.5, y: topCenter.y - size.height, width: size.width, height: size.height))
         }
     }
 
-    private func centerOnPreferredScreen() {
-        setGlassOrigin(NSScreen.preferred.centeredOrigin(glassFrame.size))
+    @discardableResult
+    private func centerOnPreferredScreen(_ size: NSSize) -> NSRect {
+        let frame = NSRect(origin: NSScreen.preferred.centeredOrigin(size), size: size)
+        setGlassFrame(frame)
+        return frame
     }
 
     func resetFrozenPosition() {
